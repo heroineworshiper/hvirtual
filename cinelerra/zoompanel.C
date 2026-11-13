@@ -257,28 +257,34 @@ const char* ZoomPanel::value_to_text(double value, int use_table, int force_int)
 
 		case ZOOM_LONG:
 // hack for sub sample zoom
-            if(EQUIV(value, MIN_ZOOM_TIME))
-                sprintf(string, "%s", MIN_ZOOM_TEXT);
-            else
+//             if(EQUIV(value, MIN_ZOOM_TIME))
+//                 sprintf(string, "%s", MIN_ZOOM_TEXT);
+//             else
     			sprintf(string, "%ld", (long)value);
 			break;
 
-// 		case ZOOM_TIME:
-// 		{
-// //			sprintf(string, "%ld", (long)value);
-//  			double total_seconds = (double)(mwindow->theme->mcanvas_w - 
-// 					mwindow->theme->patchbay_w -
-// 					BC_ScrollBar::get_span(SCROLL_VERT)) * 
-//  				value / 
-//  				mwindow->edl->session->sample_rate;
-//  			Units::totext(string, 
-//  				total_seconds, 
-// 				mwindow->edl->session->time_format, 
-//  				mwindow->edl->session->sample_rate, 
-//  				mwindow->edl->session->frame_rate, 
-//  				mwindow->edl->session->frames_per_foot);
-// 			break;
-// 		}
+		case ZOOM_TIME:
+            if(EQUIV(value, MIN_ZOOM_TIME))
+                sprintf(string, "%s", MIN_ZOOM_TEXT);
+            else
+            if(value <= MID_ZOOM_TIME)
+                sprintf(string, "%ldx", (long)value);
+            else
+            {
+    //			sprintf(string, "%ld", (long)value);
+ 			    double total_seconds = (double)(mwindow->theme->mcanvas_w - 
+					    mwindow->theme->patchbay_w -
+					    BC_ScrollBar::get_span(SCROLL_VERT)) * 
+ 				    value / 
+ 				    mwindow->edl->session->sample_rate;
+ 			    Units::totext(string, 
+ 				    total_seconds, 
+				    mwindow->edl->session->time_format, 
+ 				    mwindow->edl->session->sample_rate, 
+ 				    mwindow->edl->session->frame_rate, 
+ 				    mwindow->edl->session->frames_per_foot);
+			}
+            break;
 	}
 	return string;
 }
@@ -299,39 +305,39 @@ double ZoomPanel::text_to_zoom(char *text, int use_table)
 		return zoom_table.values[0]->value;
 	}
 
-	switch(zoom_type)
-	{
-		case ZOOM_PERCENTAGE:
-			return atof(text) / 100;
-			break;
-		case ZOOM_FLOAT:
-		case ZOOM_LONG:
-//		case ZOOM_TIME:
-// sub sample zoom
-            if(!strcmp(text, MIN_ZOOM_TEXT)) return MIN_ZOOM_TIME;
-			return atof(text);
-			break;
-// 		case ZOOM_TIME:
-// 		{
-// 			double result = 1;
-// 			double total_samples = Units::fromtext(text, 
-// 				mwindow->edl->session->sample_rate, 
-// 				mwindow->edl->session->time_format, 
-// 				mwindow->edl->session->frame_rate,
-// 				mwindow->edl->session->frames_per_foot);
-// 			total_samples /= mwindow->theme->mcanvas_w - 
-// 				mwindow->theme->patchbay_w -
-// 				BC_ScrollBar::get_span(SCROLL_VERT);
-// 			double difference = fabs(total_samples - result);
-// 			while(fabs(result - total_samples) <= difference)
-// 			{
-// 				difference = fabs(result - total_samples);
-// 				result *= 2;
-// 			}
-// 			return result;
+// 	switch(zoom_type)
+// 	{
+// 		case ZOOM_PERCENTAGE:
+// 			return atof(text) / 100;
 // 			break;
-// 		}
-	}
+// 		case ZOOM_FLOAT:
+// 		case ZOOM_LONG:
+// //		case ZOOM_TIME:
+// // sub sample zoom
+//             if(!strcmp(text, MIN_ZOOM_TEXT)) return MIN_ZOOM_TIME;
+// 			return atof(text);
+// 			break;
+// // 		case ZOOM_TIME:
+// // 		{
+// // 			double result = 1;
+// // 			double total_samples = Units::fromtext(text, 
+// // 				mwindow->edl->session->sample_rate, 
+// // 				mwindow->edl->session->time_format, 
+// // 				mwindow->edl->session->frame_rate,
+// // 				mwindow->edl->session->frames_per_foot);
+// // 			total_samples /= mwindow->theme->mcanvas_w - 
+// // 				mwindow->theme->patchbay_w -
+// // 				BC_ScrollBar::get_span(SCROLL_VERT);
+// // 			double difference = fabs(total_samples - result);
+// // 			while(fabs(result - total_samples) <= difference)
+// // 			{
+// // 				difference = fabs(result - total_samples);
+// // 				result *= 2;
+// // 			}
+// // 			return result;
+// // 			break;
+// // 		}
+// 	}
 
 //    printf("ZoomPanel::text_to_zoom %d text %s not found\n", __LINE__, text);
     return 0;
@@ -364,7 +370,7 @@ ZoomPopup::~ZoomPopup()
 
 int ZoomPopup::handle_event()
 {
-	panel->value = panel->text_to_zoom(get_text());
+	panel->value = panel->text_to_zoom(get_text(), 1);
 	panel->handle_event();
 	return 1;
 }

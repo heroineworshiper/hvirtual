@@ -1,6 +1,6 @@
 /*
  * CINELERRA
- * Copyright (C) 1997-2025 Adam Williams <broadcast at earthling dot net>
+ * Copyright (C) 1997-2026 Adam Williams <broadcast at earthling dot net>
  * 
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -45,6 +45,7 @@
 #include "vtimebar.h"
 #include "vwindow.h"
 #include "vwindowgui.h"
+#include "zoombar.h"
 
 
 
@@ -200,6 +201,7 @@ void SetFormatThread::apply_changes()
 		1, 
 		1,
 		0);
+    mwindow->gui->zoombar->redraw_time_dependancies();
 	mwindow->gui->unlock_window();
 
 	mwindow->cwindow->gui->lock_window("SetFormatThread::apply_changes");

@@ -10,12 +10,11 @@ https://hackmd.io/@haindpwn/libmpeg3-toc-parser-oob-write
 
 BIG WISHLIST:
 -----------------------------------
+text box shift key
 cube map -> equirectangular
-Method of rendering lossless by using ffmpeg to copy edits
+libflashraw
 Y zoom, clear, accumulate, in spectrogram
-Resource window upgrades
- - possibly a previewer in the resource window
-radio modulation plugin/SDR
+Previewer in the resource window
 Dates of contributors
 Make vocodor generate its own passband functions
 pulse audio system dependencies

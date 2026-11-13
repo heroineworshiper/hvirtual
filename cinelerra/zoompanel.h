@@ -31,7 +31,7 @@ class ZoomTumbler;
 
 #define ZOOM_PERCENTAGE 0
 #define ZOOM_FLOAT 1
-//#define ZOOM_TIME 2
+#define ZOOM_TIME 2
 #define ZOOM_LONG 3
 
 class ZoomHash
@@ -77,7 +77,6 @@ public:
 	char* get_text();
     void set_tooltip(const char *text);
 	const char* value_to_text(double value, int use_table /* = 1 */, int force_int);
-	double text_to_zoom(char *text, int use_table = 1);
 	void update(double value);
 	void update(const char *value);
 	void reposition_window(int x, int y);
@@ -103,6 +102,10 @@ public:
 	ArrayList<ZoomHash*> zoom_table;
 	VFrame **menu_images;
 	VFrame **tumbler_images;
+
+    friend class ZoomPopup;
+private:
+	double text_to_zoom(char *text, int use_table);
 };
 
 class ZoomPopup : public BC_PopupMenu
