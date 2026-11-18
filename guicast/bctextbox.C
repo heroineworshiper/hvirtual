@@ -1012,9 +1012,32 @@ int BC_TextBox::button_press_event()
 			else
 			{
 				text_selected = 1;
-				highlight_letter3 = highlight_letter4 = 
-					ibeam_letter = highlight_letter1 = 
-					highlight_letter2 = cursor_letter;
+                
+// shift extends a selection
+                if(top_level->shift_down())
+                {
+                    if(cursor_letter <= highlight_letter3)
+                    {
+                        highlight_letter1 = cursor_letter;
+                        highlight_letter2 = highlight_letter4;
+                        ibeam_letter = cursor_letter;
+                    }
+                    else
+                    if(cursor_letter >= highlight_letter4)
+                    {
+                        highlight_letter2 = cursor_letter;
+                        highlight_letter1 = highlight_letter3;
+                        ibeam_letter = cursor_letter;
+                    }
+                    copy_selection(PRIMARY_SELECTION);
+                }
+                else
+                {
+// reposition I beam
+				    highlight_letter3 = highlight_letter4 = 
+					    ibeam_letter = highlight_letter1 = 
+					    highlight_letter2 = cursor_letter;
+                }
 			}
 
 
