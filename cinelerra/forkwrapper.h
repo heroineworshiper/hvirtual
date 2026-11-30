@@ -95,6 +95,7 @@ public:
 
 	int parent_fd;
 	int child_fd;
+    int temp_pipe[2];
 
 // if this ForkWrapper is a dummy pointing to a real filefork in a different
 // memory space

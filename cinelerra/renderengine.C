@@ -475,12 +475,12 @@ void RenderEngine::arm_render_threads()
 {
 	if(do_audio)
 	{
-		arender->arm_command();
+		if(arender) arender->arm_command();
 	}
 
 	if(do_video)
 	{
-		vrender->arm_command();
+		if(vrender) vrender->arm_command();
 	}
 }
 
@@ -530,7 +530,7 @@ void RenderEngine::interrupt_playback()
 	if(vdevice)
 	{
 		vdevice->interrupt_playback();
-        vrender->interrupt_playback();
+        if(vrender) vrender->interrupt_playback();
 	}
 	interrupt_lock->unlock();
 }

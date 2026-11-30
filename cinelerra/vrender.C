@@ -77,6 +77,7 @@ VRender::~VRender()
 	if(input_temp) delete input_temp;
 	if(transition_temp) delete transition_temp;
 	if(overlayer) delete overlayer;
+    if(timer) delete timer;
 }
 
 
@@ -136,9 +137,10 @@ int VRender::process_buffer(int64_t input_position,
 	int use_cache = renderengine->command->single_frame();
 	const int debug = 0;
 
-// printf("VRender::process_buffer %d current_position=%d\n", 
-// __LINE__,
-// (int)current_position);
+
+//printf("VRender::process_buffer %d current_position=%d\n", 
+//__LINE__,
+//(int)current_position);
 
 	if(MWindow::preferences->dump_playback) 
         MWindow::indent += 2;

@@ -246,8 +246,11 @@ private:
 // Top left of cursor relative to text
 	int ibeam_x, ibeam_y;
 
+// the position under the pointer
 	int ibeam_letter;
+// the start & end of the selection after extending it
 	int highlight_letter1, highlight_letter2;
+// the start & end of the original selection, if a word
 	int highlight_letter3, highlight_letter4;
 	int text_x1, text_start, text_end;
 	int text_selected, word_selected, line_selected;

@@ -1,4 +1,3 @@
-
 /*
  * CINELERRA
  * Copyright (C) 2008 Adam Williams <broadcast at earthling dot net>
@@ -72,7 +71,8 @@ File* CICache::check_out(Asset *asset,
 {
 	CICacheItem *current, *new_item = 0;
 
-//	printf("CICache::check_out %d asset=%p path=%s\n", __LINE__, asset, asset->path);
+// printf("CICache::check_out %d asset=%p path=%s size=%d\n", 
+// __LINE__, asset, asset->path, total());
 
 
 	while(1)

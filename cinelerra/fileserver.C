@@ -95,6 +95,7 @@ int FileServer::handle_command()
 
 FileFork* FileServer::new_filefork()
 {
+//BC_Signals::dump_stack();
 	ForkWrapper::lock->lock("FileServer::new_filefork");
 	FileFork *dummy_fork = new FileFork;
     dummy_fork->set_title("Dummy FileFork");

@@ -10,7 +10,7 @@ https://hackmd.io/@haindpwn/libmpeg3-toc-parser-oob-write
 
 BIG WISHLIST:
 -----------------------------------
-text box shift key
+smarter default window positions
 cube map -> equirectangular
 libflashraw
 Y zoom, clear, accumulate, in spectrogram
@@ -19,15 +19,12 @@ Dates of contributors
 Make vocodor generate its own passband functions
 pulse audio system dependencies
 migrate other libraries which have stabilized
-smarter default window positions
 Config window for screencap which specifies X & Y offset
 
 
 
 BIG BUGS
 -----------------------------------
-align should cut out blank frames when the audio of the a clip ends 
-    after the video of the same clip
 adjust keyframe on timeline should update the edit keyframe dialog
  - never been used
 can't load with replace when an index file is being built
