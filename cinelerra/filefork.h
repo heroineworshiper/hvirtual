@@ -43,6 +43,7 @@ public:
 
 // Instance of file that does the actual work.	
 	File *file;
+    ForkWrapper *real_fork;
 
 // Command tokens
 	enum

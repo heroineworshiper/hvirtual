@@ -76,6 +76,7 @@ void FilePreviewerThread::run()
         }
         previewer->analyzer_lock->unlock();
 
+
         if(got_it)
         {
 // decide if the file can be previewed

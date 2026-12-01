@@ -56,23 +56,20 @@ int FileServer::handle_command()
 		case NEW_FILEFORK:
 		{
 			FileFork *file_fork = new FileFork;
-			file_fork->start(1);
-            
-            int size = sizeof(FileFork*) + sizeof(int) + sizeof(struct sockaddr_in);
+//			printf("FileServer::handle_command NEW_FILEFORK %d file_fork=%p\n",
+//				__LINE__,
+//				file_fork);
+// create the child process but don't connect to the parent in this process
+			file_fork->start(this);
+
+            int size = sizeof(FileFork*);
 			unsigned char buffer[size];
             int offset = 0;
 
 // store the pointer in this memory space
 			*(ForkWrapper**)buffer = file_fork;
             offset += sizeof(ForkWrapper*);
-            *(int*)(buffer + offset) = file_fork->pid;
-            offset += sizeof(int);
-			*(struct sockaddr_in*)(buffer + offset) = file_fork->child_addr;
 
-			if(debug) printf("FileServer::handle_command NEW_FILEFORK %d parent_fd=%d file_fork=%p\n",
-				__LINE__,
-				file_fork->parent_fd,
-				file_fork);
 			send_result(0, buffer, size);
 			break;
 		}
@@ -104,13 +101,11 @@ FileFork* FileServer::new_filefork()
 	read_result();
 
     int offset = 0;
-    ForkWrapper *real_fork = *(ForkWrapper**)result_data;
+    dummy_fork->real_fork = *(ForkWrapper**)result_data;
     offset += sizeof(ForkWrapper*);
-    int pid = *(int*)(result_data + offset);
-    offset += sizeof(int);
-    struct sockaddr_in *child_addr = (struct sockaddr_in*)(result_data + offset);
+//    int pid = *(int*)(result_data + offset);
 
-    dummy_fork->setup_dummy(real_fork, pid, child_addr);
+    dummy_fork->setup_dummy(this);
 // printf("FileServer::new_filefork %d this=%p parent_fd=%d dummy_fork=%p real_fork=%p\n",
 // __LINE__,
 // this,

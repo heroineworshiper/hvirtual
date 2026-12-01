@@ -52,15 +52,15 @@ public:
     void set_title(const char *title);
 
 // Can't start in the constructor because it'll erase the subclass constructor.
-// use_dummy = don't connect the parent_fd to the child socket
-	void start(int use_dummy);
+// parent_fork = use the parent_fd in the provided object instead of creating
+// a new one.
+	void start(ForkWrapper *parent_fork);
 
-// connect this FileFork to a child_fd in another FileFork started 
-// with use_dummy == 1
-    void setup_dummy(ForkWrapper *real_fork, 
-        int pid, 
-        struct sockaddr_in *child_addr);
-    void connect_parent_fd();
+// connect this FileFork to a parent_fd in another FileFork started 
+// with parent_fork set
+    void setup_dummy(ForkWrapper *parent_fork);
+// runs on the parent process to accept the connectiong from the child
+    void connect_child_fd();
 
 // Called by subclass to send a command to exit the loop
 // TODO: needs to support tunneling from a dummy
@@ -93,17 +93,13 @@ public:
 	int done;
 	int pid;
 
-	int parent_fd;
-	int child_fd;
-    int temp_pipe[2];
 
 // if this ForkWrapper is a dummy pointing to a real filefork in a different
 // memory space
-	int is_dummy;
-// pointer in the other memory space
-    ForkWrapper *real_fork;
-// address of the real filefork
-    struct sockaddr_in child_addr;
+// pointer in the parent_fd's object
+    ForkWrapper *parent_fork;
+// address of the parent filefork
+    struct sockaddr_in parent_addr;
 
 // undefined on the parent
 // updated by read_command on the child
@@ -120,6 +116,12 @@ public:
 // Only allow 1 send_command + read_result at a time
 	Mutex *lock;
     const char *title;
+
+private:
+// the fd we accept connections on
+	int parent_fd;
+// the fd we communicate on
+	int child_fd;
 };
 
 

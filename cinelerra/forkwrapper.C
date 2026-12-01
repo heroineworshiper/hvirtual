@@ -50,10 +50,11 @@ ForkWrapper::ForkWrapper()
 	parent_fd = -1;
 	child_fd = -1;
 	pid = 0;
-	is_dummy = 0;
+	parent_fork = 0;
     lock = new Mutex("ForkWrapper::lock");
     title = "";
-    temp_pipe[0] = temp_pipe[1] = -1;
+//printf("ForkWrapper::ForkWrapper %d this=%p\n", 
+//__LINE__, this);
 }
 
 ForkWrapper::~ForkWrapper()
@@ -61,7 +62,7 @@ ForkWrapper::~ForkWrapper()
 	int status;
 
 //printf("ForkWrapper::~ForkWrapper %d this=%p parent_fd=%d child_fd=%d\n", 
-//__LINE__, this, parent_fd, child_fd);
+//__LINE__, (ForkWrapper*)this, parent_fd, child_fd);
 	if(parent_fd >= 0) 
     {
         close(parent_fd);
@@ -74,25 +75,11 @@ ForkWrapper::~ForkWrapper()
         child_fd = -1;
     }
 
-    if(temp_pipe[0] >= 0)
-    {
-        uint8_t temp[1];
-        temp[0] = 0xff;
-//printf("ForkWrapper::~ForkWrapper %d PARENT closed\n", 
-//__LINE__);
-        int _ = write(temp_pipe[1], temp, 1);
-    }
-
-	if(!is_dummy && pid) 
+	if(pid) 
 	{
 		waitpid(pid, &status, 0);
 	}
 
-    if(temp_pipe[0] >= 0)
-    {
-        close(temp_pipe[0]);
-        close(temp_pipe[1]);
-    }
 	delete [] command_data;
 	delete lock;
 }
@@ -102,10 +89,50 @@ void ForkWrapper::set_title(const char *title)
     this->title = title;
 }
 
-void ForkWrapper::start(int use_dummy)
+void ForkWrapper::start(ForkWrapper *parent_fork)
 {
-// create a temporary pipe to synchronize the connection
-    int _ = pipe(temp_pipe);
+//printf("ForkWrapper::start %d this=%p parent_fork=%p\n", 
+//__LINE__, this, parent_fork);
+    this->parent_fork = parent_fork;
+
+// create the server socket which the child connects to
+    if(!parent_fork)
+    {
+        int flag = 1;
+        socklen_t addrlen = sizeof(parent_addr);
+        bzero(&parent_addr, addrlen);
+        parent_fd = socket(AF_INET, SOCK_STREAM, 0);
+        setsockopt(parent_fd, IPPROTO_TCP, TCP_NODELAY, (char *)&flag, sizeof(int));
+
+// Bind to any available interface
+        parent_addr.sin_addr.s_addr = htonl(INADDR_ANY);
+ // Let the OS choose an ephemeral port
+        parent_addr.sin_port = 0;
+        if (bind(parent_fd, (struct sockaddr *)&parent_addr, addrlen) < 0) {
+            printf("ForkWrapper::start %d: bind failed %s\n", 
+                __LINE__, 
+                strerror(errno));
+            close(parent_fd);
+            parent_fd = -1;
+            return;
+        }
+
+// get the address we were assigned
+        getsockname(parent_fd, (struct sockaddr *)&parent_addr, &addrlen);
+        
+
+// wait for child connections
+        listen(parent_fd, 1);
+//printf("ForkWrapper::start %d: PARENT listening parent_fd=%d port=%d\n", 
+//__LINE__, 
+//parent_fd,
+//ntohs(parent_addr.sin_port));
+    }
+
+    if(parent_fork)
+    {
+        memcpy(&parent_addr, &parent_fork->parent_addr, sizeof(parent_addr));
+    }
 
 	pid = fork();
 
@@ -114,25 +141,13 @@ void ForkWrapper::start(int use_dummy)
 // Child process
 		BC_Signals::reset_locks();
 
-
+        socklen_t addrlen = sizeof(parent_addr);
         int flag = 1;
-// Create the child socket.
-	    child_fd = socket(AF_INET, SOCK_STREAM, 0);
+        child_fd = socket(AF_INET, SOCK_STREAM, 0);
         setsockopt(child_fd, IPPROTO_TCP, TCP_NODELAY, (char *)&flag, sizeof(int));
-//printf("ForkWrapper::start %d: child_fd=%d\n", 
-//__LINE__, 
-//child_fd);
-
-        struct sockaddr_in parent_addr;
-        socklen_t addrlen = sizeof(child_addr);
-        bzero(&child_addr, addrlen);
-// Bind to any available interface
-        child_addr.sin_addr.s_addr = htonl(INADDR_ANY);
- // Let the OS choose an ephemeral port
-        child_addr.sin_port = 0;
-
-        if (bind(child_fd, (struct sockaddr *)&child_addr, addrlen) < 0) {
-            printf("ForkWrapper::start %d: bind failed %s\n", 
+        if(connect(child_fd, (struct sockaddr*)&parent_addr, addrlen) < 0)
+        {
+            printf("ForkWrapper::start() %d: connect failed %s\n", 
                 __LINE__, 
                 strerror(errno));
             close(child_fd);
@@ -140,38 +155,14 @@ void ForkWrapper::start(int use_dummy)
             return;
         }
 
-// Get the port number assigned by the OS
+        struct sockaddr_in child_addr;
         getsockname(child_fd, (struct sockaddr *)&child_addr, &addrlen);
-
-// wait for the parent to connect
-        listen(child_fd, 1);
-
-
-
-// notify parent we're listening & send the address
-        int _ = write(temp_pipe[1], &child_addr, sizeof(child_addr));
-        int child_fd2 = child_fd;
-
-        child_fd = accept(child_fd2, 
-            (struct sockaddr *) &parent_addr,
-            &addrlen);
-        close(child_fd2);
-// handshake complete
-
-// printf("ForkWrapper::start %d CHILD %s child_fd=%d pid=%d\n", 
-// __LINE__, title, child_fd, getpid());
+//printf("ForkWrapper::start %d CHILD connected child_fd=%d port=%d\n", 
+//__LINE__, child_fd, ntohs(child_addr.sin_port));
 		init_child();
 		child_loop();
 
-// wait for parent to close its end of the socket 1st
-        uint8_t temp[1];
-        _ = read(temp_pipe[0], temp, 1);
-        close(temp_pipe[0]);
-        close(temp_pipe[1]);
-        temp_pipe[0] = temp_pipe[1] = -1;
-
         close(child_fd);
-        close(child_fd2);
         child_fd = -1;
 //printf("ForkWrapper::start %d CHILD closed\n", 
 //__LINE__);
@@ -179,19 +170,10 @@ void ForkWrapper::start(int use_dummy)
 	}
     else
     {
-// wait until the child starts & get address
-// printf("ForkWrapper::start %d PARENT %s parent_fd=%d pid=%d\n", 
-// __LINE__, title, parent_fd, pid);
-        int _ = read(temp_pipe[0], &child_addr, sizeof(child_addr));
-//        close(temp_pipe[0]);
-//        close(temp_pipe[1]);
-// handshake complete
-//printf("ForkWrapper::start %d child started\n", __LINE__);
-
-// parent process
-        if(!use_dummy)
+// continue parent process
+        if(!parent_fork)
         {
-            connect_parent_fd();
+            connect_child_fd();
         }
     }
 }
@@ -203,27 +185,23 @@ void ForkWrapper::stop()
 		0);
 }
 
-void ForkWrapper::connect_parent_fd()
+void ForkWrapper::connect_child_fd()
 {
-    socklen_t addrlen = sizeof(child_addr);
-    parent_fd = socket(AF_INET, SOCK_STREAM, 0);
-    int flag = 1;
-    setsockopt(parent_fd, IPPROTO_TCP, TCP_NODELAY, (char *)&flag, sizeof(int));
-// printf("ForkWrapper::connect_parent_fd %d: this=%p parent_fd=%d child_fd=%d port=%d\n", 
-// __LINE__, 
-// this,
-// parent_fd,
-// child_fd,
-// child_addr.sin_port);
-    if(connect(parent_fd, (struct sockaddr*)&child_addr, addrlen) < 0)
-    {
-        printf("ForkWrapper::connect_parent_fd() %d: connect failed %s\n", 
-            __LINE__, 
-            strerror(errno));
-        close(parent_fd);
-        parent_fd = -1;
-        return;
-    }
+// the fd we accept connections from is temporarily stored
+    if(parent_fork)
+        child_fd = parent_fork->parent_fd;
+    else
+        child_fd = parent_fd;
+
+// create the fd we communicate on
+    socklen_t addrlen;
+    child_fd = accept(child_fd, 
+        (struct sockaddr *) &parent_addr,
+        &addrlen);
+//printf("ForkWrapper::connect_child_fd %d: PARENT connected parent_fd=%d child_fd=%d\n", 
+//__LINE__, 
+//parent_fd,
+//child_fd);
 }
 
 void ForkWrapper::init_child()
@@ -304,8 +282,8 @@ int ForkWrapper::send_command(int token,
 	*(int*)(header + 0) = token;
 	*(int*)(header + sizeof(int)) = bytes;
 
-    int temp = write(parent_fd, header, sizeof(header));
-	if(data && bytes) temp = write(parent_fd, data, bytes);
+    int temp = write(child_fd, header, sizeof(header));
+	if(data && bytes) temp = write(child_fd, data, bytes);
 	return 0;
 }
 
@@ -392,7 +370,7 @@ int ForkWrapper::read_timeout(int fd, unsigned char *data, int size)
 		FD_ZERO(&rfds);
 //		FD_SET(parent_fd, &rfds);
 		FD_SET(fd, &rfds);
-//		int result = select(parent_fd + 1, &rfds, 0, 0, &timeout_struct);
+//		int result = select(child_fd + 1, &rfds, 0, 0, &timeout_struct);
 		int result = select(fd + 1, &rfds, 0, 0, &timeout_struct);
 
 		if(result <= 0 && !child_running()) return -1;
@@ -418,23 +396,23 @@ int ForkWrapper::read_timeout(int fd, unsigned char *data, int size)
 int64_t ForkWrapper::read_result()
 {
 	unsigned char buffer[sizeof(int64_t) + sizeof(int)];
-//printf("ForkWrapper::read_result %d parent_fd=%d\n", __LINE__, parent_fd);
+//printf("ForkWrapper::read_result %d child_fd=%d\n", __LINE__, child_fd);
 
-	if(read_timeout(parent_fd, buffer, sizeof(buffer)) <= 0)
+	if(read_timeout(child_fd, buffer, sizeof(buffer)) <= 0)
     {
         printf("ForkWrapper::read_result %d timed out\n", __LINE__);
         result_value = READ_RESULT_FAILED;
         return READ_RESULT_FAILED;
     }
-//printf("ForkWrapper::read_result %d  parent_fd=%d\n", __LINE__, parent_fd);
+//printf("ForkWrapper::read_result %d  child_fd=%d\n", __LINE__, child_fd);
 
 	result_value = *(int64_t*)(buffer + 0);
 	result_bytes = *(int*)(buffer + sizeof(int64_t));
 
-// printf("ForkWrapper::read_result %d %s parent_fd=%d result_value=%d result_bytes=%d\n", 
+// printf("ForkWrapper::read_result %d %s child_fd=%d result_value=%d result_bytes=%d\n", 
 // __LINE__, 
 // title,
-// parent_fd,
+// child_fd,
 // (int)result_value,
 // result_bytes);
 
@@ -447,13 +425,13 @@ int64_t ForkWrapper::read_result()
 
 	if(result_bytes) 
 	{
-		if(read_timeout(parent_fd, result_data, result_bytes) <= 0) 
+		if(read_timeout(child_fd, result_data, result_bytes) <= 0) 
 		{
             printf("ForkWrapper::read_result %d timed out\n", __LINE__);
 			return READ_RESULT_FAILED;
 		}
 	}
-//printf("ForkWrapper::read_result %d  parent_fd=%d\n", __LINE__, parent_fd);
+//printf("ForkWrapper::read_result %d  child_fd=%d\n", __LINE__, child_fd);
 
 	return result_value;
 }
@@ -479,14 +457,14 @@ int ForkWrapper::child_running()
 		fgetc(fd);
 		int status = fgetc(fd);
 
-////printf("ForkWrapper::child_running '%c'\n", status);
+//printf("ForkWrapper::child_running '%c'\n", status);
 		fclose(fd);
 		if(status == 'Z') 
 		{
-			printf("ForkWrapper::child_running %d: this=%p is_dummy=%d process %d dead\n", 
+			printf("ForkWrapper::child_running %d: this=%p parent_fork=%p process %d dead\n", 
                 __LINE__, 
                 this,
-                is_dummy,
+                parent_fork,
                 pid);
 			return 0;
 		}
@@ -495,24 +473,20 @@ int ForkWrapper::child_running()
 	}
 	else
 	{
-		printf("ForkWrapper::child_running %d: this=%p is_dummy=%d process %d not found\n", 
+		printf("ForkWrapper::child_running %d: this=%p parent_fork=%p process %d not found\n", 
             __LINE__, 
             this,
-            is_dummy,
+            parent_fork,
             pid);
 		return 0;
 	}
 }
 
-void ForkWrapper::setup_dummy(ForkWrapper *real_fork, 
-    int pid, 
-    struct sockaddr_in *child_addr)
+void ForkWrapper::setup_dummy(ForkWrapper *parent_fork)
 {
-    this->is_dummy = 1;
-    this->child_addr = *child_addr;
-	this->real_fork = real_fork;
-    this->pid = pid;
-    connect_parent_fd();
+//printf("ForkWrapper::setup_dummy %d this=%p\n", __LINE__, this);
+    this->parent_fork = parent_fork;
+    connect_child_fd();
 }
 
 

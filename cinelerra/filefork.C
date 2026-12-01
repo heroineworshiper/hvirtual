@@ -47,15 +47,16 @@
 FileFork::FileFork() : ForkWrapper()
 {
 	file = 0;
+    real_fork = 0;
     set_title("FileFork");
 //printf("FileFork::FileFork %d\n", __LINE__);
 }
 
 FileFork::~FileFork()
 {
-	if(ForkWrapper::is_dummy)
+	if(real_fork)
 	{
-		MWindow::file_server->delete_filefork(ForkWrapper::real_fork);
+		MWindow::file_server->delete_filefork(real_fork);
 	}
 }
 
