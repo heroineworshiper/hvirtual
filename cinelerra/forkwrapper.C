@@ -50,6 +50,7 @@ ForkWrapper::ForkWrapper()
 	parent_fd = -1;
 	child_fd = -1;
 	pid = 0;
+    is_dummy = 0;
 	parent_fork = 0;
     lock = new Mutex("ForkWrapper::lock");
     title = "";
@@ -75,7 +76,7 @@ ForkWrapper::~ForkWrapper()
         child_fd = -1;
     }
 
-	if(pid) 
+	if(!is_dummy && pid) 
 	{
 		waitpid(pid, &status, 0);
 	}
@@ -443,7 +444,8 @@ int ForkWrapper::child_running()
 
     if(pid == 0)
     {
-        printf("ForkWrapper::child_running %d: pid=0\n", __LINE__);
+        printf("ForkWrapper::child_running %d: parent_fork=%p pid=0\n", 
+            __LINE__, parent_fork);
         return 0;
     }
 
@@ -482,10 +484,12 @@ int ForkWrapper::child_running()
 	}
 }
 
-void ForkWrapper::setup_dummy(ForkWrapper *parent_fork)
+void ForkWrapper::setup_dummy(ForkWrapper *parent_fork, int pid)
 {
 //printf("ForkWrapper::setup_dummy %d this=%p\n", __LINE__, this);
     this->parent_fork = parent_fork;
+    this->pid = pid;
+    is_dummy = 1;
     connect_child_fd();
 }
 

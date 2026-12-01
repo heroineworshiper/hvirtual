@@ -58,7 +58,7 @@ public:
 
 // connect this FileFork to a parent_fd in another FileFork started 
 // with parent_fork set
-    void setup_dummy(ForkWrapper *parent_fork);
+    void setup_dummy(ForkWrapper *parent_fork, int pid);
 // runs on the parent process to accept the connectiong from the child
     void connect_child_fd();
 
@@ -69,7 +69,7 @@ public:
 	void child_loop();
 	virtual void init_child();
 	virtual int handle_command();
-// return 1 if the child is running
+// return 1 if the child is running.  Requires pid to be set in the dummy.
 	int child_running();
 // Return -1 if the fd is dead or 0 on success
 	int read_timeout(int fd, unsigned char *data, int size);
@@ -92,6 +92,8 @@ public:
 
 	int done;
 	int pid;
+// don't rejoin with the pid if this is set
+    int is_dummy;
 
 
 // if this ForkWrapper is a dummy pointing to a real filefork in a different

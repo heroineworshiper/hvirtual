@@ -1,6 +1,6 @@
 /*
  * CINELERRA
- * Copyright (C) 2009-2024 Adam Williams <broadcast at earthling dot net>
+ * Copyright (C) 2009-2026 Adam Williams <broadcast at earthling dot net>
  * 
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -17,6 +17,19 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  * 
  */
+
+
+// To ensure all files are subprocesses of the same mane program parent
+// process, we have a heirarchy.
+//
+//  
+// Mane program: FileServer/ForkWrapper + FileFork/ForkWrapper dummy + 
+// address of real parent in FileServer subprocess 
+//  
+// FileServer subprocess:  FileFork/ForkWrapper real parent + pid of real 
+// child 
+// 
+// FileFork Subprocess: FileFork/ForkWrapper real child
 
 #include "file.inc"
 
@@ -62,13 +75,14 @@ int FileServer::handle_command()
 // create the child process but don't connect to the parent in this process
 			file_fork->start(this);
 
-            int size = sizeof(FileFork*);
+            int size = sizeof(FileFork*) + sizeof(int);
 			unsigned char buffer[size];
             int offset = 0;
 
 // store the pointer in this memory space
 			*(ForkWrapper**)buffer = file_fork;
             offset += sizeof(ForkWrapper*);
+            *(int*)(buffer + offset) = file_fork->pid;
 
 			send_result(0, buffer, size);
 			break;
@@ -103,9 +117,9 @@ FileFork* FileServer::new_filefork()
     int offset = 0;
     dummy_fork->real_fork = *(ForkWrapper**)result_data;
     offset += sizeof(ForkWrapper*);
-//    int pid = *(int*)(result_data + offset);
+    int pid = *(int*)(result_data + offset);
 
-    dummy_fork->setup_dummy(this);
+    dummy_fork->setup_dummy(this, pid);
 // printf("FileServer::new_filefork %d this=%p parent_fd=%d dummy_fork=%p real_fork=%p\n",
 // __LINE__,
 // this,
