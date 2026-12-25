@@ -24,7 +24,6 @@ public:
 	~MixerGUI();
 
 	void create_objects();
-	int create_controls();
 	int close_event();
 	int keypress_event();
 	int button_press_event();
@@ -46,6 +45,7 @@ public:
 	int menu_w;
 // Affected channel if dragging toggle value
 	int drag_channel;
+    
 	ArrayList<MixerControl*> controls;
 	Mixer *mixer;
 	MixerMenu *menu;
@@ -178,6 +178,8 @@ public:
 
 	Mixer *mixer;
 };
+
+
 
 
 #endif

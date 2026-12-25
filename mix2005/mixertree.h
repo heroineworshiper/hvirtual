@@ -29,13 +29,20 @@ public:
 		char *title_base,
 		int channels = 0,
 		int has_mute = 0);
+    void clear_nodes();
 	void dump();
 	void load_defaults(BC_Hash *defaults);
 	void save_defaults(BC_Hash *defaults);
+// get currently selected card
+    char* get_card_name();
 
 	Mixer *mixer;
+// human readable card name
 	char card_name[BCTEXTLEN];
-	char device_name[BCTEXTLEN];
+	ArrayList<char*> card_names;
+// alsa codes
+    char card_code[BCTEXTLEN];
+    ArrayList<char*> card_codes;
 };
 
 class MixerNode

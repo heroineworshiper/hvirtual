@@ -13,14 +13,14 @@ public:
 	void initialize();
 	void calculate_main_sizes();
 	void calculate_config_sizes();
-	void draw_main_bg();
+//	void draw_main_bg();
 	void draw_config_bg();
 
 
 	Mixer *mixer;
 
 	int is_bright;
-	VFrame *main_bg;
+//	VFrame *main_bg;
 	int main_subwindow_w, main_subwindow_h;
 	int main_vscroll_x, main_vscroll_y, main_vscroll_h;
 	int main_hscroll_x, main_hscroll_y, main_hscroll_w;

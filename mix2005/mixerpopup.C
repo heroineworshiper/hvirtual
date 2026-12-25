@@ -1,7 +1,9 @@
 #include "mixer.h"
 #include "mixergui.h"
 #include "mixerpopup.h"
+#include "mixertree.h"
 
+#include <string.h>
 
 MixerMenu::MixerMenu(Mixer *mixer)
  : BC_PopupMenu(0, 
@@ -19,6 +21,15 @@ MixerMenu::~MixerMenu()
 
 void MixerMenu::create_objects()
 {
+	for(int i = 0; i < mixer->tree->card_names.size(); i++)
+	{
+		add_item(selectors.append(new SelectCard(mixer, i)));
+	}
+
+
+	add_item(new BC_MenuItem("-"));
+
+
 	add_item(new MixerMenuConfigure(mixer));
 	add_item(lock_channels = new MixerMenuLockChannels(mixer));
 	add_item(lock_elements = new MixerMenuLockElements(mixer));
@@ -27,6 +38,15 @@ void MixerMenu::create_objects()
 //	add_item(new MixerMenuZero(mixer));
 }
 
+void MixerMenu::update()
+{
+    for(int i = 0; i < selectors.size(); i++)
+    {
+        SelectCard *selector = selectors.get(i);
+        selector->set_checked(!strcmp(mixer->tree->card_codes.get(i), 
+            mixer->tree->card_code));
+    }
+}
 
 
 
@@ -54,6 +74,26 @@ MixerMenuRead::MixerMenuRead(Mixer *mixer)
 int MixerMenuRead::handle_event()
 {
 	mixer->read_hardware();
+	return 1;
+}
+
+
+
+SelectCard::SelectCard(Mixer *mixer, int number)
+ : BC_MenuItem(mixer->tree->card_names.get(number))
+{
+	this->mixer = mixer;
+    this->number = number;
+//     printf("SelectCard::SelectCard %d \"%s\" \"%s\"\n",
+//         __LINE__, 
+//         mixer->tree->card_codes.get(number),
+//         mixer->tree->card_code);
+    set_checked(!strcmp(mixer->tree->card_codes.get(number), 
+        mixer->tree->card_code));
+}
+int SelectCard::handle_event()
+{
+	mixer->select_card(number);
 	return 1;
 }
 

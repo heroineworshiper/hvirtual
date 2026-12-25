@@ -21,8 +21,11 @@ public:
 	void do_elements(int construct_tree, int read_values, int write_values);
 	void append_title(ArrayList<char*> *titles, 
 		const char *title);
+    void list_devices(ArrayList<char*> *devices, int pcm_title, int mode);
 
 	int mixer_n_selems;
+	ArrayList<char*> titles;
+	ArrayList<char*> pcm_titles;
 };
 
 

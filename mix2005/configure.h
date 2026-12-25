@@ -40,6 +40,7 @@ public:
 		int h);
 	void create_objects();
 	int resize_event(int w, int h);
+	int keypress_event();
 	int button_press_event();
 	void reposition_controls(int new_x, int new_y);
 	int cursor_motion_event();

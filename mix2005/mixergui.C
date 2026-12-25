@@ -23,7 +23,7 @@ MixerGUI::MixerGUI(Mixer *mixer, int x, int y, int w, int h)
 	20,
 	1,
 	0,
-	1)
+	1) // hide
 {
 	this->mixer = mixer;
 	control_window = 0;
@@ -40,16 +40,11 @@ void MixerGUI::create_objects()
 // build permanent controls
 	lock_window("MixerGUI::create_objects");
 	mixer->theme->calculate_main_sizes();
-	add_subwindow(menu = new MixerMenu(mixer));
+    add_subwindow(menu = new MixerMenu(mixer));
 	menu->create_objects();
 	update_display();
 	show_window();
 	unlock_window();
-}
-
-int MixerGUI::create_controls()
-{
-	return 0;
 }
 
 void MixerGUI::update_display(int lock_it)
@@ -60,7 +55,8 @@ void MixerGUI::update_display(int lock_it)
 // Delete old controls
 	controls.remove_all_objects();
 
-	mixer->theme->draw_main_bg();
+    menu->update();
+//	mixer->theme->draw_main_bg();
 
 // Calculate column widths
 	title_column_w = 0;
@@ -100,9 +96,9 @@ void MixerGUI::update_display(int lock_it)
 	int y = 10;
 
 // Create toggle controls
-	for(int i = 0; i < mixer->tree->total; i++)
+	for(int i = 0; i < mixer->tree->size(); i++)
 	{
-		MixerNode *node = mixer->tree->values[i];
+		MixerNode *node = mixer->tree->get(i);
 		if(node->type == MixerNode::TYPE_TOGGLE && node->show)
 		{
 			MixerControl *control = new MixerControl(mixer,
@@ -120,9 +116,9 @@ void MixerGUI::update_display(int lock_it)
 
 // Get widest menu item
 	menu_w = 0;
-	for(int i = 0; i < mixer->tree->total; i++)
+	for(int i = 0; i < mixer->tree->size(); i++)
 	{
-		MixerNode *node = mixer->tree->values[i];
+		MixerNode *node = mixer->tree->get(i);
 		if(node->type == MixerNode::TYPE_MENU && node->show)
 		{
 			for(int j = 0; j < node->menu_items.total; j++)
@@ -136,9 +132,9 @@ void MixerGUI::update_display(int lock_it)
 	menu_w += 50;
 
 // Create menu controls
-	for(int i = 0; i < mixer->tree->total; i++)
+	for(int i = 0; i < mixer->tree->size(); i++)
 	{
-		MixerNode *node = mixer->tree->values[i];
+		MixerNode *node = mixer->tree->get(i);
 		if(node->type == MixerNode::TYPE_MENU && node->show)
 		{
 			MixerControl *control = new MixerControl(mixer,
@@ -154,9 +150,9 @@ void MixerGUI::update_display(int lock_it)
 
 
 // Create pot controls
-	for(int i = 0; i < mixer->tree->total; i++)
+	for(int i = 0; i < mixer->tree->size(); i++)
 	{
-		MixerNode *node = mixer->tree->values[i];
+		MixerNode *node = mixer->tree->get(i);
 		if(node->type == MixerNode::TYPE_POT && node->show)
 		{
 			MixerControl *control = new MixerControl(mixer,
@@ -172,6 +168,16 @@ void MixerGUI::update_display(int lock_it)
 
 // Create scrollbars
 	control_h = y - control_h;
+// clamp Y position
+    int y_position2 = mixer->y_position;
+//printf("MixerGUI::update_display %d y_position=%d control_h=%d window_h=%d\n",
+//__LINE__, y_position2, control_h, get_h());
+    if(y_position2 + get_h() > control_h) 
+        y_position2 = control_h - get_h();
+    if(y_position2 < 0) y_position2 = 0;
+    if(y_position2 != mixer->y_position) 
+        reposition_controls(mixer->x_position, y_position2);
+
 	if(!vscroll)
 		add_subwindow(vscroll = new MixerVScroll(mixer,
 			mixer->theme->main_vscroll_x, 
@@ -200,11 +206,13 @@ void MixerGUI::update_display(int lock_it)
 
 void MixerGUI::update_values()
 {
-	for(int i = 0; i < controls.total; i++)
+	for(int i = 0; i < controls.size(); i++)
 	{
-		controls.values[i]->read_value();
+		controls.get(i)->read_value();
 	}
 }
+
+
 
 
 
@@ -292,32 +300,42 @@ int MixerGUI::resize_event(int w, int h)
 
 	mixer->theme->calculate_main_sizes();
 	mixer->save_defaults();
-	mixer->theme->draw_main_bg();
+//	mixer->theme->draw_main_bg();
 
-	control_window->reposition_window(0, 
-		0, 
-		mixer->theme->main_subwindow_w,
-		mixer->theme->main_subwindow_h);
-	control_window->draw_top_background(this, 
-		0, 
-		0, 
-		mixer->theme->main_subwindow_w,
-		mixer->theme->main_subwindow_h);
-	control_window->flash();
-	vscroll->reposition_window(mixer->theme->main_vscroll_x, 
-		mixer->theme->main_vscroll_y, 
-		mixer->theme->main_vscroll_h);
-	vscroll->update_length(vscroll->get_length(),
-		mixer->y_position,
-		mixer->theme->main_subwindow_h,
-		0);
-	hscroll->reposition_window(mixer->theme->main_hscroll_x, 
-		mixer->theme->main_hscroll_y, 
-		mixer->theme->main_hscroll_w);
-	hscroll->update_length(hscroll->get_length(),
-		mixer->x_position,
-		mixer->theme->main_subwindow_w,
-		0);
+    if(control_window)
+    {
+	    control_window->reposition_window(0, 
+		    0, 
+		    mixer->theme->main_subwindow_w,
+		    mixer->theme->main_subwindow_h);
+	    control_window->draw_top_background(this, 
+		    0, 
+		    0, 
+		    mixer->theme->main_subwindow_w,
+		    mixer->theme->main_subwindow_h);
+	    control_window->flash();
+    }
+    if(vscroll)
+    {
+	    vscroll->reposition_window(mixer->theme->main_vscroll_x, 
+		    mixer->theme->main_vscroll_y, 
+		    mixer->theme->main_vscroll_h);
+	    vscroll->update_length(vscroll->get_length(),
+		    mixer->y_position,
+		    mixer->theme->main_subwindow_h,
+		    0);
+    }
+    if(hscroll)
+    {
+	    hscroll->reposition_window(mixer->theme->main_hscroll_x, 
+		    mixer->theme->main_hscroll_y, 
+		    mixer->theme->main_hscroll_w);
+	    hscroll->update_length(hscroll->get_length(),
+		    mixer->x_position,
+		    mixer->theme->main_subwindow_w,
+		    0);
+    }
+    return 0;
 }
 
 void MixerGUI::reposition_controls(int new_x, int new_y)
@@ -708,6 +726,7 @@ MixerToggle::MixerToggle(int x,
 
 int MixerToggle::handle_event()
 {
+    if(!control) return 0;
 //	if(control->node->has_mute)
 // Matched to a pot
 //		control->node->mute[channel] = get_value();
@@ -763,8 +782,6 @@ int MixerPopupMenu::handle_event()
 	mixer->audio->write_parameters();
 	return 1;
 }
-
-
 
 
 

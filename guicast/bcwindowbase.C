@@ -100,7 +100,7 @@ BC_WindowBase::BC_WindowBase()
 BC_WindowBase::~BC_WindowBase()
 {
 
-    if(top_level->display)
+    if(top_level && top_level->display)
     {
 #ifdef SINGLE_THREAD
     	BC_Display::lock_display("BC_WindowBase::~BC_WindowBase");
@@ -145,7 +145,8 @@ BC_WindowBase::~BC_WindowBase()
 
 // Destroyed in synchronous thread if gl context exists.
 #ifdef HAVE_GL
-	if(top_level->display && 
+	if(top_level &&
+        top_level->display && 
         (!gl_win_context || !get_resources()->get_synchronous()))
 #endif
 	{
@@ -166,7 +167,7 @@ BC_WindowBase::~BC_WindowBase()
 
 
 
-	if(display && window_type == MAIN_WINDOW) 
+	if(top_level && display && window_type == MAIN_WINDOW) 
 	{
 		XFreeGC(display, gc);
 #ifdef HAVE_XFT
@@ -232,7 +233,7 @@ BC_WindowBase::~BC_WindowBase()
 	delete event_lock;
 	delete event_condition;
 #else
-	top_level->window_lock = 0;
+	if(top_level) top_level->window_lock = 0;
 	BC_Display::unlock_display();
 #endif
 
@@ -467,7 +468,7 @@ int BC_WindowBase::create_window(BC_WindowBase *parent_window,
 		if(this->bg_color == -1)
 			this->bg_color = resources.get_bg_color();
 
-// printf("bcwindowbase 1 %s\n", title);
+//printf("bcwindowbase %d %s %x\n", __LINE__, title, this->bg_color);
 // if(window_type == MAIN_WINDOW) sleep(1);
 // printf("bcwindowbase 10\n");
 		init_fonts();

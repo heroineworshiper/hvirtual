@@ -1,5 +1,6 @@
 #include "clip.h"
 #include "configure.h"
+#include "keys.h"
 #include "mixer.h"
 #include "mixergui.h"
 #include "mixertree.h"
@@ -95,7 +96,7 @@ void ConfigureGUI::create_objects()
 		0, 
 		mixer->theme->config_subwindow_w,
 		mixer->theme->config_subwindow_h));
-	mixer->theme->draw_config_bg();
+//	mixer->theme->draw_config_bg();
 	control_window->draw_top_background(this,
 		0, 
 		0, 
@@ -158,7 +159,7 @@ int ConfigureGUI::resize_event(int w, int h)
 		0,
 		mixer->theme->config_subwindow_w,
 		mixer->theme->config_subwindow_h);
-	mixer->theme->draw_config_bg();
+//	mixer->theme->draw_config_bg();
 	control_window->draw_top_background(this,
 		0, 
 		0, 
@@ -179,6 +180,19 @@ int ConfigureGUI::resize_event(int w, int h)
 		thread->x_position,
 		mixer->theme->config_hscroll_w,
 		0);
+    return 1;
+}
+
+int ConfigureGUI::keypress_event()
+{
+	switch(get_keypress())
+	{
+		case ESC:
+			set_done(0);
+			return 1;
+			break;
+    }
+    return 0;
 }
 
 int ConfigureGUI::button_press_event()

@@ -136,6 +136,7 @@ void BC_Resources::init()
 	{
 		initialized = 1;
 		
+//printf("BC_Resources::initialize %d\n", __LINE__);
 
 		synchronous = 0;
 		display_info = new BC_DisplayInfo((char*)"", 0);

@@ -18,7 +18,8 @@ Theme::Theme(Mixer *mixer)
 
 void Theme::initialize()
 {
-
+// get BC_Resources to initialize before Theme
+    BC_WindowBase x;
 	is_bright = mixer->defaults->get("BRIGHT_THEME", 0);
 
 
@@ -26,6 +27,8 @@ void Theme::initialize()
 	set_data(_binary_theme_data_start);
 	BC_Resources *resources = BC_WindowBase::get_resources();
 	resources->scroll_minhandle = 20;
+
+//printf("Theme::initialize %d\n", __LINE__);
 
 	if(is_bright)
 	{
@@ -102,7 +105,7 @@ void Theme::initialize()
 		resources->text_default = 0xbfbfbf;
 		resources->text_background = 0x373737;
 		resources->menu_popup_bg = new_image("menu_popup_bg", "menu_bg.png");
-		main_bg = new_image("main_bg", "background.png");
+//		main_bg = new_image("main_bg", "background.png");
 
 		resources->menu_item_bg = new_image_set("menu_item_bg", 
 			3, 
@@ -116,6 +119,7 @@ void Theme::initialize()
 		resources->menu_shadow = 0x000000;
 		resources->toggle_highlight_bg = new_image("toggle_highlight_bg",
 			"text_highlight.png");
+        resources->check = new_image("check", "check.png");
 		resources->toggle_text_margin = 10;
 
 
@@ -178,6 +182,7 @@ void Theme::initialize()
 //	resources->pot_x1 = resources->pot_images[0]->get_w() / 2 - 1;
 //	resources->pot_y1 = resources->pot_images[0]->get_h() / 2 - 1;
 
+//printf("Theme::initialize %d bg_color=0x%x\n", __LINE__, resources->bg_color);
 
 
 }
@@ -195,18 +200,18 @@ void Theme::calculate_main_sizes()
 	main_hscroll_w = main_subwindow_w;
 }
 
-void Theme::draw_main_bg()
-{
-	if(!is_bright)
-	{
-		mixer->gui->draw_9segment(0, 
-			0, 
-			mixer->w,
-			mixer->h,
-			main_bg);
-	}
-	mixer->gui->flash();
-}
+// void Theme::draw_main_bg()
+// {
+// 	if(!is_bright)
+// 	{
+// 		mixer->gui->draw_9segment(0, 
+// 			0, 
+// 			mixer->w,
+// 			mixer->h,
+// 			main_bg);
+// 	}
+// 	mixer->gui->flash();
+// }
 
 void Theme::calculate_config_sizes()
 {
@@ -221,18 +226,18 @@ void Theme::calculate_config_sizes()
 	config_hscroll_w = config_subwindow_w;
 }
 
-void Theme::draw_config_bg()
-{
-	if(!is_bright)
-	{
-		mixer->configure_thread->gui->draw_9segment(0, 
-			0, 
-			mixer->configure_thread->w,
-			mixer->configure_thread->h,
-			main_bg);
-	}
-	mixer->configure_thread->gui->flash();
-}
+// void Theme::draw_config_bg()
+// {
+// 	if(!is_bright)
+// 	{
+// 		mixer->configure_thread->gui->draw_9segment(0, 
+// 			0, 
+// 			mixer->configure_thread->w,
+// 			mixer->configure_thread->h,
+// 			main_bg);
+// 	}
+// 	mixer->configure_thread->gui->flash();
+// }
 
 
 

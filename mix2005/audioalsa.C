@@ -24,6 +24,23 @@ static int mixer_event(snd_mixer_t *mixer,
 
 int AudioALSA::construct_tree()
 {
+    list_devices(&titles, 0, 0);
+    list_devices(&pcm_titles, 1, 0);
+    if(pcm_titles.size() <= 0)
+    {
+        titles.append(strdup("default"));
+        pcm_titles.append(strdup("default"));
+    }
+    for(int i = 0; i < titles.size(); i++)
+    {
+//         printf("AudioALSA::construct_tree %d \"%s\" -> \"%s\"\n", 
+//             __LINE__, 
+//             titles.get(i),
+//             pcm_titles.get(i));
+        mixer->tree->card_names.append(strdup(titles.get(i)));
+        mixer->tree->card_codes.append(strdup(pcm_titles.get(i)));
+    }
+
 	do_elements(1, 0, 0);
     return 0;
 }
@@ -45,34 +62,35 @@ void AudioALSA::do_elements(int construct_tree,
 	int result = 0;
   	snd_ctl_card_info_t *hw_info = 0;
   	snd_ctl_t *ctl_handle = 0;
-const int debug = 1;
+const int debug = 0;
 
-	char card_id[BCTEXTLEN];
 	char string[BCTEXTLEN];
 	char string2[BCTEXTLEN];
 	snd_mixer_t *mixer_handle;
 	int current_node = 0;
 
 	snd_ctl_card_info_alloca(&hw_info);
-	strcpy(card_id, "default");
-//	strcpy(card_id, "hw:1");
-	mixer->defaults->get("ALSA_CARDID", card_id);
-	mixer->defaults->update("ALSA_CARDID", card_id);
-	if((result = snd_ctl_open(&ctl_handle, card_id, 0)) < 0)
+	if((result = snd_ctl_open(&ctl_handle, mixer->tree->card_code, 0)) < 0)
+    {
 		fprintf(stderr, 
-			"AudioALSA::do_elements: snd_ctl_open card_id=%s error=%s\n",
-			card_id,
+			"AudioALSA::do_elements: snd_ctl_open card_code=%s error=%s\n",
+			mixer->tree->card_code,
 			snd_strerror(result));
+        return;
+    }
 
 
 
 	if((result = snd_ctl_card_info(ctl_handle, hw_info)) < 0)
+    {
 		fprintf(stderr, "AudioALSA::do_elements: snd_ctl_card_info failed\n");
-	snd_ctl_close(ctl_handle);
+        return;
+	}
+    snd_ctl_close(ctl_handle);
 
 	if((result = snd_mixer_open(&mixer_handle, 0)) < 0)
 		fprintf(stderr, "AudioALSA::do_elements: snd_mixer_open failed.\n");
-	if((result = snd_mixer_attach(mixer_handle, card_id)) < 0)
+	if((result = snd_mixer_attach(mixer_handle, mixer->tree->card_code)) < 0)
 		fprintf(stderr, "AudioALSA::do_elements: snd_mixer_attach failed.\n");
 	if((result = snd_mixer_selem_register(mixer_handle, NULL, NULL)) < 0)
 		fprintf(stderr, "AudioALSA::do_elements: snd_mixer_selem_register failed.\n");
@@ -85,7 +103,7 @@ const int debug = 1;
 	if(construct_tree)
 	{
   		strcpy(mixer->tree->card_name, snd_ctl_card_info_get_name(hw_info));
-		strcpy(mixer->tree->device_name, snd_ctl_card_info_get_mixername(hw_info));
+//		strcpy(mixer->tree->device_name, snd_ctl_card_info_get_mixername(hw_info));
 	}	
 
   	snd_mixer_elem_t *elem;
@@ -138,7 +156,6 @@ if(debug) printf("title=%s\n", string);
 
 
 
-
 // Get the type
 		if(snd_mixer_selem_is_enumerated(elem))
 		{
@@ -166,24 +183,27 @@ if(debug) printf("  enumerated\n");
 			}
 			else
 			{
-				node = mixer->tree->values[current_node];
-				if(write_values)
-				{
-					for(int i = 0; i < channels; i++)
-						snd_mixer_selem_set_enum_item(elem, 
-							(snd_mixer_selem_channel_id_t)i, 
-							node->value[i]);
-				}
-				else
-				if(read_values)
-				{
-					for(int i = 0; i < channels; i++)
-					{
-						int result = snd_mixer_selem_get_enum_item(elem, 
-							(snd_mixer_selem_channel_id_t)i, 
-							(unsigned int*)&node->value[i]);
-					}
-				}
+                if(current_node < mixer->tree->size())
+                {
+				    node = mixer->tree->values[current_node];
+				    if(write_values)
+				    {
+					    for(int i = 0; i < channels; i++)
+						    snd_mixer_selem_set_enum_item(elem, 
+							    (snd_mixer_selem_channel_id_t)i, 
+							    node->value[i]);
+				    }
+				    else
+				    if(read_values)
+				    {
+					    for(int i = 0; i < channels; i++)
+					    {
+						    int result = snd_mixer_selem_get_enum_item(elem, 
+							    (snd_mixer_selem_channel_id_t)i, 
+							    (unsigned int*)&node->value[i]);
+					    }
+				    }
+                }
 			}
 			current_node++;
 
@@ -197,7 +217,7 @@ if(debug) printf("  enumerated\n");
 if(debug) printf("  playback volume\n");
 				long min, max, value;
 				snd_mixer_selem_get_playback_volume_range(elem, &min, &max);
-				MixerNode *node;
+				MixerNode *node = 0;
 
 				if(construct_tree)
 				{
@@ -210,28 +230,31 @@ if(debug) printf("  playback volume\n");
 				}
 				else
 				{
-					node = mixer->tree->values[current_node];
-					if(read_values)
-						for(int i = 0; i < channels; i++)
-						{
-							snd_mixer_selem_get_playback_volume(elem, 
-								(snd_mixer_selem_channel_id_t)i, 
-								&value);
-							node->value[i] = value;
-						}
-					else
-					if(write_values)
-						for(int i = 0; i < channels; i++)
-						{
-							value = node->value[i];
-							snd_mixer_selem_set_playback_volume(elem, 
-								(snd_mixer_selem_channel_id_t)i, 
-								value);
-						}
+                    if(current_node < mixer->tree->size())
+					{
+                        node = mixer->tree->get(current_node);
+					    if(read_values)
+						    for(int i = 0; i < channels; i++)
+						    {
+							    snd_mixer_selem_get_playback_volume(elem, 
+								    (snd_mixer_selem_channel_id_t)i, 
+								    &value);
+							    node->value[i] = value;
+						    }
+					    else
+					    if(write_values)
+						    for(int i = 0; i < channels; i++)
+						    {
+							    value = node->value[i];
+							    snd_mixer_selem_set_playback_volume(elem, 
+								    (snd_mixer_selem_channel_id_t)i, 
+								    value);
+						    }
+                    }
 				}
 
 // Mute button bound to volume
-				if(snd_mixer_selem_has_playback_switch(elem))
+				if(node && snd_mixer_selem_has_playback_switch(elem))
 				{
 					if(construct_tree)
 						node->has_mute = 1;
@@ -270,7 +293,7 @@ if(debug) printf("  playback volume\n");
 if(debug) printf("  capture volume\n");
 				long min, max, value;
 				snd_mixer_selem_get_capture_volume_range(elem, &min, &max);
-				MixerNode *node;
+				MixerNode *node = 0;
 				if(construct_tree)
 				{
 					node = mixer->tree->add_node(MixerNode::TYPE_POT,
@@ -283,29 +306,32 @@ if(debug) printf("  capture volume\n");
 				}
 				else
 				{
-					node = mixer->tree->values[current_node];
-					if(read_values)
-						for(int i = 0; i < channels; i++)
-						{
-							snd_mixer_selem_get_capture_volume(elem, 
-								(snd_mixer_selem_channel_id_t)i, 
-								&value);
-							node->value[i] = value;
-						}
-					else
-					if(write_values)
-						for(int i = 0; i < channels; i++)
-						{
-							value = node->value[i];
-							snd_mixer_selem_set_capture_volume(elem, 
-								(snd_mixer_selem_channel_id_t)i, 
-								value);
-						}
+                    if(current_node < mixer->tree->size())
+    				{
+                    	node = mixer->tree->values[current_node];
+					    if(read_values)
+						    for(int i = 0; i < channels; i++)
+						    {
+							    snd_mixer_selem_get_capture_volume(elem, 
+								    (snd_mixer_selem_channel_id_t)i, 
+								    &value);
+							    node->value[i] = value;
+						    }
+					    else
+					    if(write_values)
+						    for(int i = 0; i < channels; i++)
+						    {
+							    value = node->value[i];
+							    snd_mixer_selem_set_capture_volume(elem, 
+								    (snd_mixer_selem_channel_id_t)i, 
+								    value);
+						    }
+                    }
 				}
 
 
 // Mute button bound to volume
-				if(snd_mixer_selem_has_capture_switch(elem))
+				if(node && snd_mixer_selem_has_capture_switch(elem))
 				{
 					if(construct_tree)
 						node->has_mute = 1;
@@ -341,7 +367,7 @@ if(debug) printf("  capture volume\n");
 // Standalone mute button
 			if(snd_mixer_selem_has_playback_switch(elem))
 			{
-				MixerNode *node;
+				MixerNode *node = 0;
 				char *ptr = strrchr(string, ' ');
 
 				memcpy(string2, string, ptr - string);
@@ -359,22 +385,25 @@ if(debug) printf("  capture volume\n");
 				}
 				else
 				{
-					node = mixer->tree->values[current_node];
-					if(read_values)
-						for(int i = 0; i < channels; i++)
-						{
-							snd_mixer_selem_get_playback_switch(elem, 
-								(snd_mixer_selem_channel_id_t)i, 
-								&node->value[i]);
-						}
-					else
-					if(write_values)
-						for(int i = 0; i < channels; i++)
-						{
-							snd_mixer_selem_set_playback_switch(elem, 
-								(snd_mixer_selem_channel_id_t)i, 
-								node->value[i]);
-						}
+                    if(current_node < mixer->tree->size())
+    				{
+                    	node = mixer->tree->values[current_node];
+					    if(read_values)
+						    for(int i = 0; i < channels; i++)
+						    {
+							    snd_mixer_selem_get_playback_switch(elem, 
+								    (snd_mixer_selem_channel_id_t)i, 
+								    &node->value[i]);
+						    }
+					    else
+					    if(write_values)
+						    for(int i = 0; i < channels; i++)
+						    {
+							    snd_mixer_selem_set_playback_switch(elem, 
+								    (snd_mixer_selem_channel_id_t)i, 
+								    node->value[i]);
+						    }
+                    }
 				}
 				current_node++;
 			}
@@ -400,18 +429,21 @@ if(debug) printf("  capture volume\n");
 				}
 				else
 				{
-					node = mixer->tree->values[current_node];
-					if(read_values)
-						for(int i = 0; i < channels; i++)
-							snd_mixer_selem_get_capture_switch(elem, 
-								(snd_mixer_selem_channel_id_t)i, 
-								&node->value[i]);
-					else
-					if(write_values)
-						for(int i = 0; i < channels; i++)
-							snd_mixer_selem_set_capture_switch(elem, 
-								(snd_mixer_selem_channel_id_t)i, 
-								node->value[i]);
+                    if(current_node < mixer->tree->size())
+                    {
+					    node = mixer->tree->get(current_node);
+                        if(read_values)
+	                        for(int i = 0; i < channels; i++)
+		                        snd_mixer_selem_get_capture_switch(elem, 
+			                        (snd_mixer_selem_channel_id_t)i, 
+			                        &node->value[i]);
+                        else
+                        if(write_values)
+	                        for(int i = 0; i < channels; i++)
+		                        snd_mixer_selem_set_capture_switch(elem, 
+			                        (snd_mixer_selem_channel_id_t)i, 
+			                        node->value[i]);
+                    }
 				}
 				current_node++;
 			}
@@ -433,9 +465,9 @@ if(debug) printf("  capture volume\n");
 
 
 // Remove suffixes from entries which aren't duplicated
-	for(int i = 0; i < mixer->tree->total; i++)
+	for(int i = 0; i < mixer->tree->size(); i++)
 	{
-		MixerNode *current_node = mixer->tree->values[i];
+		MixerNode *current_node = mixer->tree->get(i);
 		int count = 0;
 		for(int j = 0; j < mixer->tree->total; j++)
 		{
@@ -451,9 +483,9 @@ if(debug) printf("  capture volume\n");
 	}
 
 // Remove 0 from entries with only one index
-	for(int i = 0; i < mixer->tree->total; i++)
+	for(int i = 0; i < mixer->tree->size(); i++)
 	{
-		MixerNode *current_node = mixer->tree->values[i];
+		MixerNode *current_node = mixer->tree->get(i);
 		char *ptr = strrchr(current_node->title, ' ');
 // Got a 0 index
 		if(ptr && ptr[1] == '0')
@@ -482,6 +514,21 @@ if(debug) printf("  capture volume\n");
 	snd_mixer_close(mixer_handle);
 }
 
+void AudioALSA::list_devices(ArrayList<char*> *devices, int pcm_title, int do_record)
+{
+	int card;
+
+	devices->set_array_delete();
+	card = -1;
+
+	while(snd_card_next(&card) >= 0)
+	{
+		char name[BCTEXTLEN];
+		if(card < 0) break;
+		sprintf(name, "hw:%i", card);
+        devices->append(strdup(name));
+	}
+}
 
 
 

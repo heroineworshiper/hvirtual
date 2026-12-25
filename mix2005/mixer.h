@@ -72,6 +72,7 @@ public:
 	void init_driver();
 	void init_display();
 	void configure();
+    void select_card(int number);
 
 	void read_hardware();
 	void zero();

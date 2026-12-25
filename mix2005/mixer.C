@@ -47,7 +47,12 @@ void Mixer::reset()
 
 int Mixer::create_objects()
 {
+	tree = new MixerTree(this);
+// get the card code
+	load_defaults();
+// get the parameters
 	init_driver();
+// get the values
 	load_defaults();
 	theme = new Theme(this);
 	theme->initialize();
@@ -85,19 +90,18 @@ void Mixer::do_gui()
 
 void Mixer::init_driver()
 {
-	if(audio)
-	{
-		delete audio;
-		audio = 0;
-	}
-
-	if(tree)
-	{
-		delete tree;
-		tree = 0;
-	}
-
-	tree = new MixerTree(this);
+// 	if(audio)
+// 	{
+// 		delete audio;
+// 		audio = 0;
+// 	}
+// 
+// 	if(tree)
+// 	{
+// 		delete tree;
+// 		tree = 0;
+// 	}
+// 
 	audio = new AudioALSA(this);
 	audio->initialize();
 }
@@ -148,6 +152,23 @@ int Mixer::save_defaults()
 	return 0;
 }
 
+void Mixer::select_card(int number)
+{
+// save values for old card
+    save_defaults();
+// delete the old card objects
+    tree->clear_nodes();
+    delete audio;
+
+// construct new tree
+    strcpy(tree->card_name, tree->card_names.get(number));
+    strcpy(tree->card_code, tree->card_codes.get(number));
+
+    audio = new AudioALSA(this);
+	audio->initialize();
+    
+    gui->update_display(1);
+}
 
 
 

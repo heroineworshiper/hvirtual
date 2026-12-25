@@ -7,9 +7,19 @@ MixerTree::MixerTree(Mixer *mixer)
  : ArrayList<MixerNode*>()
 {
 	this->mixer = mixer;
+    card_names.set_array_delete();
+    card_codes.set_array_delete();
+    sprintf(card_code, "default");
 }
 
 MixerTree::~MixerTree()
+{
+	remove_all_objects();
+    card_names.remove_all_objects();
+    card_codes.remove_all_objects();
+}
+
+void MixerTree::clear_nodes()
 {
 	remove_all_objects();
 }
@@ -36,7 +46,8 @@ MixerNode* MixerTree::add_node(int type,
 
 void MixerTree::load_defaults(BC_Hash *defaults)
 {
-	for(int i = 0; i < total; i++)
+	defaults->get("ALSA_CARDID", card_code);
+	for(int i = 0; i < size(); i++)
 	{
 		char string[BCTEXTLEN];
 		MixerNode *node = values[i];
@@ -77,7 +88,8 @@ void MixerTree::load_defaults(BC_Hash *defaults)
 
 void MixerTree::save_defaults(BC_Hash *defaults)
 {
-	for(int i = 0; i < total; i++)
+	defaults->update("ALSA_CARDID", card_code);
+	for(int i = 0; i < size(); i++)
 	{
 		char string[BCTEXTLEN];
 		MixerNode *node = values[i];
@@ -120,7 +132,7 @@ void MixerTree::dump()
 {
 	printf("MixerTree::dump\n");
 	printf("    card_name=%s\n", card_name);
-	printf("    device_name=%s\n", device_name);
+	printf("    card_code=%s\n", card_code);
 	for(int i = 0; i < total; i++)
 	{
 		values[i]->dump();

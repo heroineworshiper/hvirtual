@@ -16,6 +16,20 @@ public:
 	Mixer *mixer;
 };
 
+
+
+class SelectCard : public BC_MenuItem
+{
+public:
+    SelectCard(Mixer *mixer, int number);
+    int handle_event();
+    int number;
+	Mixer *mixer;
+};
+
+
+
+
 class MixerMenuLockChannels : public BC_MenuItem
 {
 public:
@@ -63,10 +77,12 @@ public:
 	~MixerMenu();
 
 	void create_objects();
+    void update();
 	
 	Mixer *mixer;
 	MixerMenuLockChannels *lock_channels;
 	MixerMenuLockElements *lock_elements;
+    ArrayList<SelectCard*> selectors;
 };
 
 #endif

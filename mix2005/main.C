@@ -12,7 +12,7 @@ typedef struct
 
 int print_copyright()
 {
-	printf("%s (C) 2008 V.%d.%d.%d Adam Williams\n", 
+	printf("%s (C) 2008-2026 V.%d.%d.%d Adam Williams\n", 
 		PROGRAM_NAME, 
 		VERSION_MAJOR,
 		VERSION_MINOR,
@@ -54,7 +54,7 @@ int main(int argc, char *argv[])
 {
 	Args args;
 	int result;
-	sprintf(args.display, "");
+	args.display[0] = 0;
 
 	get_base_args(argc, argv, &args);
 
