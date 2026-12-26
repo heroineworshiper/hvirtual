@@ -132,7 +132,7 @@ install:
 #	cp -a models bin
 	cd $(DST) && find -name '.svn' -exec rm -r {} \; -prune
 	cp cinelerra/Cinelerra_factory $(DST)
-	cp -a cinelerra/cinelerra.sh $(DST)
+	cp -a cinelerra/cinelerra.sh $(DST)/cinelerra
 # copy some problem libraries from the system directory
 	@if [ -f "$(LIBPNG)" ]; then \
 		echo "Copying $(LIBPNG)"; \

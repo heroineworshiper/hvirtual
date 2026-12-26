@@ -387,7 +387,7 @@ endif
 THEME_DATA := $(OBJDIR)/theme_data.o
 
 
-OUTPUT = ../bin/cinelerra
+OUTPUT = ../bin/cinelerra.bin
 
 
 #ifeq ($(HAVE_AVIFILE), y)
