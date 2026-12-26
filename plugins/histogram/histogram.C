@@ -639,9 +639,9 @@ int HistogramMain::handle_opengl()
 
 
 	static const char *apply_lut_frag = 
-        "   int r = int(clamp(pixel.r * 255.0, 0, 255));\n"
-        "   int g = int(clamp(pixel.g * 255.0, 0, 255));\n"
-        "   int b = int(clamp(pixel.b * 255.0, 0, 255));\n"
+        "   int r = int(clamp(pixel.r * 255.0, 0.0, 255.0));\n"
+        "   int g = int(clamp(pixel.g * 255.0, 0.0, 255.0));\n"
+        "   int b = int(clamp(pixel.b * 255.0, 0.0, 255.0));\n"
         "   pixel.r = float(lookup_r[r]) / 255.0;\n"
         "   pixel.g = float(lookup_g[g]) / 255.0;\n"
         "   pixel.b = float(lookup_b[b]) / 255.0;\n";

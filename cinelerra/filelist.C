@@ -321,6 +321,8 @@ int FileList::read_frame(VFrame *frame)
 
 		if(!use_path() || frame->get_color_model() == BC_COMPRESSED)
 		{
+// printf("FileList::read_frame %d w=%d h=%d\n", 
+// __LINE__, frame->get_w(), frame->get_h());
 			if(!(in = fopen(string, "rb")))
 			{
 				fprintf(stderr, "FileList::read_frame %s: %s\n", string, strerror(errno));
@@ -351,14 +353,14 @@ int FileList::read_frame(VFrame *frame)
 		}
 		else
 		{
-//printf("FileList::read_frame %d %s\n", __LINE__, string);
+printf("FileList::read_frame %d %s\n", __LINE__, string);
 			result = read_frame(frame, string);
 		}
 	}
 	else
 	{
 // Allocate and decompress single frame into new temporary
-//printf("FileList::read_frame %d\n", frame->get_color_model());
+printf("FileList::read_frame %d: %d\n", __LINE__, frame->get_color_model());
 		if(!temp || temp->get_color_model() != frame->get_color_model())
 		{
 			if(temp) delete temp;
@@ -417,9 +419,10 @@ int FileList::read_frame(VFrame *frame)
 
 		if(!temp) return result;
 
-// printf("FileList::read_frame frame=%d temp=%d\n", 
-// frame->get_color_model(),
-// temp->get_color_model());
+printf("FileList::read_frame %d frame=%d temp=%d\n", 
+__LINE__,
+frame->get_color_model(),
+temp->get_color_model());
 		if(frame->get_color_model() == temp->get_color_model())
 		{
 			frame->copy_from(temp);

@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include "colormodels.h"
 #include "funcprotos.h"
@@ -177,7 +178,6 @@ static int decode(quicktime_t *file,
  * codec->buffer[field2_offset + 0], 
  * codec->buffer[field2_offset + 1]);
  */
-//printf("decode %d\n", __LINE__);
 
  		if(file->in_x == 0 && 
 			file->in_y == 0 && 
@@ -187,7 +187,6 @@ static int decode(quicktime_t *file,
 			file->out_h == track_height)
 		{
 			int i;
-//printf("decode %d\n", __LINE__);
 			mjpeg_decompress(codec->mjpeg, 
 				codec->buffer, 
 				size,
@@ -198,7 +197,6 @@ static int decode(quicktime_t *file,
 				row_pointers[2],
 				file->color_model,
 				file->cpus);
-//printf("decode %d\n", __LINE__);
 		}
 		else
 		{
@@ -213,7 +211,6 @@ static int decode(quicktime_t *file,
 			for(i = 0; i < track_height; i++)
 				temp_rows[i] = codec->temp_video + i * temp_rowsize;
 
-//printf("decode %d\n", __LINE__);
 			mjpeg_decompress(codec->mjpeg, 
 				codec->buffer, 
 				size,
@@ -249,7 +246,6 @@ static int decode(quicktime_t *file,
 				track_width,
 				file->out_w);
 
-//printf("decode %d\n", __LINE__);
 			free(temp_rows);
 
 //printf("decode %d\n", __LINE__);

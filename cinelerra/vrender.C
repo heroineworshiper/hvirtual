@@ -167,6 +167,8 @@ int VRender::process_buffer(int64_t input_position,
 		renderengine->vdevice->new_output_buffer(&video_out, 
 			colormodel, 
 			renderengine->get_edl());
+// printf("VRender::process_buffer %d w=%d h=%d\n", 
+// __LINE__, video_out->get_w(), video_out->get_h());
 	}
 
 // printf("VRender::process_buffer %d video_out=%p current_position=%d\n", 

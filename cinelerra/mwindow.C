@@ -900,7 +900,7 @@ void MWindow::init_theme()
 // Create menus with user colors
 	theme->build_menus();
 	init_menus();
-printf("MWindow::init_theme %d\n", __LINE__);
+//printf("MWindow::init_theme %d\n", __LINE__);
 }
 
 void MWindow::init_3d()

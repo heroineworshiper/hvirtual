@@ -1178,7 +1178,7 @@ int FileMOV::read_frame(VFrame *frame)
     }
     else
     {
-// Select the frame buffer from the codec
+// FFmpeg decoder through quicktime
         const char *vcodec = asset->vcodec;
         if(match4(asset->vcodec, QUICKTIME_AV1) ||
             match4(asset->vcodec, QUICKTIME_H265) ||
@@ -1201,7 +1201,8 @@ int FileMOV::read_frame(VFrame *frame)
             match4(asset->vcodec, QUICKTIME_H263) ||
             match4(asset->vcodec, QUICKTIME_XVID))
         {
-// the ffmpeg decoder doesn't do colorspace conversion
+// the ffmpeg decoder doesn't do colorspace conversion.  It provides
+// its own frame buffer
 //printf("FileMOV::read_frame %d\n", __LINE__);
 
 			result = quicktime_decode_video(fd, 
@@ -1274,10 +1275,21 @@ int FileMOV::read_frame(VFrame *frame)
 		        }
 			        break;
 
-        // Packed
+// Packed requires a scaling step when direct copying to an output
+// window sized differently than the asset.
 		        default:
 			        quicktime_set_cmodel(fd, frame->get_color_model());
-
+                    VFrame *frame_ptr = frame;
+//printf("FileMOV::read_frame %d\n", __LINE__);
+                    if(frame->get_w() != asset->width ||
+                        frame->get_h() != asset->height)
+                    {
+                        frame_ptr = file->get_read_temp(frame->get_color_model(), 
+                            asset->width * 
+                                cmodel_calculate_pixelsize(frame->get_color_model()), 
+                            asset->width, 
+                            asset->height);
+                    }
 
     // 			    quicktime_set_window(fd,
     // 				    0,                    /* Location of input frame to take picture */
@@ -1288,7 +1300,7 @@ int FileMOV::read_frame(VFrame *frame)
     // 				    frame->get_h());
 
 			        result = quicktime_decode_video(fd, 
-				        frame->get_rows(),
+				        frame_ptr->get_rows(),
 				        file->current_layer);
 			        break;
             }

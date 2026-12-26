@@ -1987,6 +1987,10 @@ int File::read_frame(VFrame *frame,
 // is_thread is only true in the fork
 	if(!is_fork && !is_thread)
 	{
+//printf("File::read_frame %d frame=%p w=%d h=%d\n", 
+//__LINE__, frame, frame->get_w(), frame->get_h());
+//BC_Signals::dump_stack();
+
         int frame_data_size = VFrame::filefork_size() + sizeof(int);
 		unsigned char frame_data[frame_data_size];
         char string[BCTEXTLEN];
@@ -2150,9 +2154,6 @@ int File::read_frame(VFrame *frame,
         }
 
 		if(debug) PRINT_TRACE
-
-//printf("File::read_frame %d frame=%p\n", __LINE__, frame);
-//frame->dump_params();
 
 		return result;
 	}

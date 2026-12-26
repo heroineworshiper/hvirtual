@@ -83,7 +83,7 @@ void quicktime_id_to_codec(char *result, int id)
 			memcpy(result, QUICKTIME_WMA, 4);
 			break;
 		default:
-			printf("quicktime_id_to_codec: unknown audio id: %p\n", id);
+			printf("quicktime_id_to_codec: unknown audio id: 0x%x\n", (uint32_t)id);
 			break;
 	}
 }
@@ -269,7 +269,7 @@ long quicktime_decode_video(quicktime_t *file,
 //     file->src_w = 0;
 //     file->src_h = 0;
 
-//printf("quicktime_decode_video %d\n", __LINE__);
+//printf("quicktime_decode_video %d do_scaling=%d\n", __LINE__, file->do_scaling);
 	result = ((quicktime_codec_t*)file->vtracks[track].codec)->decode_video(file, 
 		row_pointers, 
 		track);
@@ -284,14 +284,20 @@ void quicktime_set_parameter(quicktime_t *file, const char *key, void *value)
 	{
 		quicktime_codec_t *codec = (quicktime_codec_t*)file->vtracks[i].codec;
 		if(codec)
-			if(codec->set_parameter) codec->set_parameter(file, i, key, value);
+			if(codec->set_parameter) codec->set_parameter(file, 
+                i, 
+                (char*)key, 
+                value);
 	}
 
 	for(i = 0; i < file->total_atracks; i++)
 	{
 		quicktime_codec_t *codec = (quicktime_codec_t*)file->atracks[i].codec;
 		if(codec)
-			if(codec->set_parameter) codec->set_parameter(file, i, key, value);
+			if(codec->set_parameter) codec->set_parameter(file, 
+                i, 
+                (char*)key, 
+                value);
 	}
 }
 

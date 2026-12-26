@@ -3,16 +3,32 @@ include global_config
 SNDFILE_DIR := $(shell expr thirdparty/libsndfile* )
 
 DIRS := $(SNDFILE_DIR)/$(OBJDIR)/src/G72x\
-	$(SNDFILE_DIR)/$(OBJDIR)/src/GSM610
+	$(SNDFILE_DIR)/$(OBJDIR)/src/GSM610 \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC
 
 
 
 OBJS := \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/aiff.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/alac.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC/ag_dec.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC/ag_enc.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC/ALACBitUtilities.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC/alac_decoder.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC/alac_encoder.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC/dp_dec.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC/dp_enc.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC/matrix_dec.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ALAC/matrix_enc.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/alaw.o \
-	$(SNDFILE_DIR)/$(OBJDIR)/src/au_g72x.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/au.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/audio_detect.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/avr.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/broadcast.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/caf.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/cart.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/chanmap.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/chunk.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/command.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/common.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/dither.o \
@@ -20,7 +36,9 @@ OBJS := \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/dwd.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/dwvw.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/file_io.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/flac.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/float32.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/g72x.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/G72x/g721.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/G72x/g723_16.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/G72x/g723_24.o \
@@ -43,11 +61,14 @@ OBJS := \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/GSM610/short_term.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/GSM610/table.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/htk.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/id3.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/ima_adpcm.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/ima_oki_adpcm.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/interleave.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/ircam.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/mat4.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/mat5.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/mpc2k.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/ms_adpcm.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/nist.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/ogg.o \
@@ -55,6 +76,7 @@ OBJS := \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/pcm.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/pvf.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/raw.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/rf64.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/rx2.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/sd2.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/sds.o \
@@ -67,7 +89,7 @@ OBJS := \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/vox_adpcm.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/w64.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/wav.o \
-	$(SNDFILE_DIR)/$(OBJDIR)/src/wav_w64.o \
+	$(SNDFILE_DIR)/$(OBJDIR)/src/wavlike.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/wve.o \
 	$(SNDFILE_DIR)/$(OBJDIR)/src/xi.o
 
@@ -96,10 +118,11 @@ $(SHARED_OUTPUT): $(OBJS)
 clean:
 	rm -rf $(DIRS)
 
-$(OBJS):
-	$(GCC) -c `cat $(SNDFILE_DIR)/$(OBJDIR)/c_flags` $(subst $(OBJDIR)/,, $*.c) -o $*.o
+#$(OBJS):
+#	$(GCC) -c `cat $(SNDFILE_DIR)/$(OBJDIR)/c_flags` $(subst $(OBJDIR)/,, $*.c) -o $*.o
 
-
+$(SNDFILE_DIR)/$(OBJDIR)/src/%.o: $(SNDFILE_DIR)/src/%.c
+	$(GCC) `cat $(SNDFILE_DIR)/$(OBJDIR)/c_flags` -c $< -o $@
 
 
 

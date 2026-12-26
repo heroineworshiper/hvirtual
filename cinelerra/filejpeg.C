@@ -208,7 +208,7 @@ int FileJPEG::get_best_colormodel(Asset *asset,
 			break;
         }
     }
-    
+
     if(out_config)
     {
         switch(out_config->driver)
@@ -389,16 +389,10 @@ int FileJPEG::read_frame(VFrame *output, VFrame *input)
 	if(!decompressor) decompressor = mjpeg_new(asset->width, 
 		asset->height, 
 		1);
-// printf("FileJPEG::read_frame %d %p %d %d %d %p %p %p %p %d\n", 
+// printf("FileJPEG::read_frame %d w=%d h=%d colormodel=%d\n", 
 // __LINE__,
-// input->get_data(), 
-// input->get_compressed_size(),
 // output->get_w(),
 // output->get_h(),
-// output->get_rows(), 
-// output->get_y(), 
-// output->get_u(), 
-// output->get_v(),
 // output->get_color_model());
 	mjpeg_decompress((mjpeg_t*)decompressor, 
 		input->get_data(), 
