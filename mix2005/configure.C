@@ -31,7 +31,39 @@ void ConfigureThread::handle_close_event(int result)
 
 BC_Window* ConfigureThread::new_gui()
 {
-	w = mixer->defaults->get("CONFIGURE_W", 640);
+// compute the width
+    int margin = mixer->theme->widget_border;
+    int scroll_w = BC_ScrollBar::get_span(SCROLL_VERT);
+    w = 0;
+    for(int i = 0; i < mixer->tree->size(); i++)
+    {
+        MixerNode *node = mixer->tree->get(i);
+        int w2;
+	    int text_line;
+	    int h;
+	    int toggle_x;
+	    int toggle_y;
+	    int text_x;
+	    int text_y;
+	    int text_w;
+	    int text_h;
+        BC_CheckBox::calculate_extents(mixer->gui, 
+		    BC_WindowBase::get_resources()->checkbox_images,
+		    1,
+		    &text_line,
+		    &w2,
+		    &h,
+		    &toggle_x,
+		    &toggle_y,
+		    &text_x,
+		    &text_y, 
+		    &text_w,
+		    &text_h, 
+		    node->title);
+        if(w2 > w) w = w2;
+    }
+
+	w += margin * 2 + scroll_w;
 	h = mixer->defaults->get("CONFIGURE_H", 480);
 	int x = mixer->gui->get_abs_cursor_x(1) - w / 2;
 	int y = mixer->gui->get_abs_cursor_y(1) - h / 2;
@@ -76,7 +108,7 @@ ConfigureGUI::ConfigureGUI(Mixer *mixer,
 		y,  \
 		node->title, \
 		node)); \
-	y += 30; \
+	y += checkbox->get_h() + margin; \
 	if(checkbox->get_w() + 10 > thread->control_w)  \
 		thread->control_w = checkbox->get_w() + 10 > thread->control_w; \
 	checkboxes.append(checkbox); \
@@ -86,8 +118,9 @@ ConfigureGUI::ConfigureGUI(Mixer *mixer,
 void ConfigureGUI::create_objects()
 {
 	lock_window("ConfigureGUI::create_objects");
-	int x = -thread->x_position + 10;
-	int y = -thread->y_position + 10;
+    int margin = mixer->theme->widget_border;
+	int x = -thread->x_position + margin;
+	int y = -thread->y_position + margin;
 	thread->control_h = -thread->y_position;
 	thread->control_w = 0;
 	mixer->theme->calculate_config_sizes();
@@ -105,27 +138,27 @@ void ConfigureGUI::create_objects()
 
 
 // Create items in the same order as the GUI
-	for(int i = 0; i < mixer->tree->total; i++)
+	for(int i = 0; i < mixer->tree->size(); i++)
 	{
-		MixerNode *node = mixer->tree->values[i];
+		MixerNode *node = mixer->tree->get(i);
 		if(node->type == MixerNode::TYPE_TOGGLE)
 		{
 			CREATE_TOGGLE
 		}
 	}
 
-	for(int i = 0; i < mixer->tree->total; i++)
+	for(int i = 0; i < mixer->tree->size(); i++)
 	{
-		MixerNode *node = mixer->tree->values[i];
+		MixerNode *node = mixer->tree->get(i);
 		if(node->type == MixerNode::TYPE_MENU)
 		{
 			CREATE_TOGGLE
 		}
 	}
 
-	for(int i = 0; i < mixer->tree->total; i++)
+	for(int i = 0; i < mixer->tree->size(); i++)
 	{
-		MixerNode *node = mixer->tree->values[i];
+		MixerNode *node = mixer->tree->get(i);
 		if(node->type == MixerNode::TYPE_POT)
 		{
 			CREATE_TOGGLE
